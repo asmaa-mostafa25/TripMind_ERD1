@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TripMind — Complete ERD</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg: #f0f2f5;
+  --paper: #ffffff;
+  --border: #c8cdd6;
+  --border-dark: #8a919e;
+  --text: #1a1d23;
+  --muted: #5a6273;
+  --faint: #e8eaf0;
+
+  /* Entity header colours — muted, professional */
+  --c-user:      #1e40af;
+  --c-trip:      #065f46;
+  --c-loc:       #7c2d12;
+  --c-budget:    #713f12;
+  --c-review:    #831843;
+  --c-hotel:     #1e3a5f;
+  --c-attr:      #14532d;
+  --c-rest:      #7f1d1d;
+  --c-pref:      #312e81;
+  --c-notif:     #134e4a;
+  --c-itin:      #4a1d96;
+  --c-tag:       #1c4532;
+  --c-saved:     #374151;
+  --c-report:    #6b21a8;
+
+  /* badge colours */
+  --pk-bg: #fef3c7; --pk-text: #92400e; --pk-border: #d97706;
+  --fk-bg: #dbeafe; --fk-text: #1e40af; --fk-border: #3b82f6;
+  --uq-bg: #d1fae5; --uq-text: #065f46; --uq-border: #10b981;
+  --nn-bg: #f3f4f6; --nn-text: #6b7280; --nn-border: #9ca3af;
+
+  --line-height: 28px;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  font-family: var(--font-sans);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════ */
+.doc-header {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 1.4rem 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid #3b82f6;
+}
+.doc-header .title-block {}
+.doc-header .title-en {
+  font-size: 1.4rem; font-weight: 700; letter-spacing: -.01em;
+  color: #f8fafc;
+}
+.doc-header .title-ar {
+  font-size: .85rem; color: #94a3b8; margin-top: .15rem;
+  font-weight: 400; direction: rtl; text-align: left;
+}
+.doc-header .meta-block {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  color: #64748b;
+  line-height: 1.7;
+}
+.doc-header .meta-block strong { color: #93c5fd; }
+
+/* ═══════════════════════════════════════════
+   LEGEND BAR
+═══════════════════════════════════════════ */
+.legend-bar {
+  background: #1e293b;
+  padding: .65rem 2.5rem;
+  display: flex; gap: 2rem; flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid #334155;
+}
+.legend-title {
+  font-family: var(--font-mono);
+  font-size: .65rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  margin-right: .5rem;
+}
+.legend-item {
+  display: flex; align-items: center; gap: .45rem;
+  font-family: var(--font-mono); font-size: .68rem; color: #94a3b8;
+}
+.badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: .58rem; font-weight: 700;
+  padding: .08rem .35rem;
+  border-radius: 3px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.badge.pk { background: var(--pk-bg); color: var(--pk-text); border-color: var(--pk-border); }
+.badge.fk { background: var(--fk-bg); color: var(--fk-text); border-color: var(--fk-border); }
+.badge.uq { background: var(--uq-bg); color: var(--uq-text); border-color: var(--uq-border); }
+.badge.nn { background: var(--nn-bg); color: var(--nn-text); border-color: var(--nn-border); }
+
+.legend-line-sample {
+  display: inline-block; width: 32px; height: 2px;
+  vertical-align: middle;
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS
+═══════════════════════════════════════════ */
+#scroll-area {
+  overflow: auto;
+  background:
+    linear-gradient(rgba(59,130,246,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59,130,246,.06) 1px, transparent 1px),
+    #edf0f5;
+  background-size: 40px 40px;
+  position: relative;
+  min-height: calc(100vh - 120px);
+}
+
+#canvas {
+  position: relative;
+  padding: 3rem;
+  /* wide enough for all tables */
+  min-width: 2800px;
+  min-height: 2200px;
+}
+
+svg#lines {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ═══════════════════════════════════════════
+   ENTITY TABLE  — the "real ERD" look
+═══════════════════════════════════════════ */
+.entity {
+  position: absolute;
+  width: 300px;
+  background: var(--paper);
+  border: 1.5px solid var(--border-dark);
+  border-radius: 0;          /* classic ERD: no radius */
+  box-shadow: 2px 3px 8px rgba(0,0,0,.15);
+  font-family: var(--font-mono);
+}
+
+/* Coloured title bar */
+.entity-header {
+  padding: .5rem .75rem;
+  color: #fff;
+  display: flex; flex-direction: column; gap: .1rem;
+  border-bottom: 2px solid rgba(0,0,0,.2);
+}
+.entity-header .en-name {
+  font-size: .9rem; font-weight: 700; letter-spacing: .03em;
+}
+.entity-header .ar-name {
+  font-size: .72rem; opacity: .85; font-weight: 400;
+  direction: rtl; text-align: left;
+}
+
+/* Field rows */
+.entity-fields { }
+.field-section-hdr {
+  background: #f8f9fb;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: .2rem .65rem;
+  font-size: .58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--muted);
+  display: flex; justify-content: space-between;
+}
+.field-section-hdr .ar { font-weight: 400; direction: rtl; }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  align-items: center;
+  gap: .3rem;
+  padding: .28rem .65rem;
+  border-bottom: 1px solid #eaecf0;
+  font-size: .7rem;
+  min-height: var(--line-height);
+}
+.field-row:last-child { border-bottom: none; }
+.field-row:hover { background: #f5f7ff; }
+
+.field-badges { display: flex; gap: .2rem; flex-shrink: 0; }
+.field-name { color: var(--text); overflow: hidden; }
+.field-name.is-pk { color: #92400e; font-weight: 700; }
+.field-name.is-fk { color: #1e40af; }
+.field-name sub {
+  display: block;
+  font-size: .58rem; color: var(--muted); font-weight: 400;
+  direction: rtl;
+}
+.field-type {
+  font-size: .6rem; color: var(--muted);
+  background: var(--faint);
+  padding: .05rem .28rem;
+  border-radius: 2px;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════
+   SVG CONNECTORS
+═══════════════════════════════════════════ */
+.connector {
+  fill: none;
+  stroke-width: 1.6;
+}
+.lbl-circle {
+  fill: white;
+  stroke-width: 1.2;
+}
+.lbl-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* ═══════════════════════════════════════════
+   RELATIONSHIP TABLE  (bottom)
+═══════════════════════════════════════════ */
+#rel-section {
+  background: #fff;
+  border-top: 2px solid #334155;
+  padding: 2rem 2.5rem;
+}
+#rel-section h2 {
+  font-size: .8rem;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #1e293b;
+  margin-bottom: .2rem;
+}
+#rel-section h2 span {
+  display: block; font-size: .7rem; font-weight: 400;
+  color: #64748b; direction: rtl; text-align: left;
+  text-transform: none; letter-spacing: 0;
+}
+.rel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  margin-top: 1rem;
+}
+.rel-table th {
+  background: #1e293b;
+  color: #e2e8f0;
+  padding: .5rem .85rem;
+  text-align: left;
+  font-size: .65rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  border: 1px solid #334155;
+}
+.rel-table td {
+  padding: .45rem .85rem;
+  border: 1px solid #e2e8f0;
+  color: var(--text);
+  vertical-align: middle;
+}
+.rel-table tr:nth-child(even) td { background: #f8fafc; }
+.rel-table tr:hover td { background: #eff6ff; }
+.pill {
+  display: inline-block;
+  font-size: .6rem; font-weight: 700;
+  padding: .1rem .4rem;
+  border-radius: 2px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.pill.one  { background: #dbeafe; color: #1e40af; border-color: #3b82f6; }
+.pill.many { background: #dcfce7; color: #14532d; border-color: #22c55e; }
+.pill.m2m  { background: #ede9fe; color: #4c1d95; border-color: #8b5cf6; }
+.pill.one1 { background: #fef9c3; color: #713f12; border-color: #eab308; }
+
+.ent-chip {
+  display: inline-block;
+  font-size: .65rem; font-weight: 700;
+  padding: .1rem .4rem;
+  border-radius: 2px;
+  color: #fff;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="doc-header">
+  <div class="title-block">
+    <div class="title-en">TripMind — Complete Entity Relationship Diagram</div>
+    <div class="title-ar">مخطط علاقات الكيانات الكامل — نظام TripMind للسياحة الذكية</div>
+  </div>
+  <div class="meta-block">
+    <div>Project: <strong>TripMind</strong> &nbsp;|&nbsp; Version: <strong>2.0</strong></div>
+    <div>Entities: <strong>14</strong> &nbsp;|&nbsp; Relationships: <strong>17</strong> &nbsp;|&nbsp; Fields: <strong>100+</strong></div>
+    <div>Suez Canal University — Faculty of Computers &amp; Information Sciences</div>
+  </div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend-bar">
+  <span class="legend-title">Legend / المفتاح</span>
+  <div class="legend-item"><span class="badge pk">PK</span> Primary Key / المفتاح الأساسي</div>
+  <div class="legend-item"><span class="badge fk">FK</span> Foreign Key / المفتاح الأجنبي</div>
+  <div class="legend-item"><span class="badge uq">UQ</span> Unique / قيمة فريدة</div>
+  <div class="legend-item"><span class="badge nn">NN</span> Not Null / لا يقبل فراغ</div>
+  <div class="legend-item"><hr class="legend-line-sample" style="background:#1e40af;border-color:#1e40af"> One-to-Many / علاقة واحد لمتعدد</div>
+  <div class="legend-item"><hr class="legend-line-sample" style="background:#8b5cf6;border-color:#8b5cf6;border-style:dashed"> Many-to-Many via Junction / علاقة متعدد لمتعدد</div>
+  <div class="legend-item"><hr class="legend-line-sample" style="background:#eab308;border-color:#eab308"> One-to-One / علاقة واحد لواحد</div>
+</div>
+
+<!-- CANVAS -->
+<div id="scroll-area">
+<div id="canvas">
+
+<svg id="lines"></svg>
+
+<!-- ══════════ ROW 1 ══════════ -->
+
+<!-- 1. USERS -->
+<div class="entity" id="e-users" style="left:60px;top:60px;">
+  <div class="entity-header" style="background:var(--c-user)">
+    <div class="en-name">users</div>
+    <div class="ar-name">المستخدمون</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">user_id<sub>معرّف المستخدم</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Credentials</span><span class="ar">بيانات الدخول</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge uq">UQ</span><span class="badge nn">NN</span></div>
+      <div class="field-name">email<sub>البريد الإلكتروني</sub></div>
+      <div class="field-type">VARCHAR(255)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">password_hash<sub>كلمة المرور المشفّرة</sub></div>
+      <div class="field-type">VARCHAR(255)</div>
+    </div>
+    <div class="field-section-hdr"><span>Profile</span><span class="ar">الملف الشخصي</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">full_name<sub>الاسم الكامل</sub></div>
+      <div class="field-type">VARCHAR(150)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">phone<sub>رقم الهاتف</sub></div>
+      <div class="field-type">VARCHAR(20)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">date_of_birth<sub>تاريخ الميلاد</sub></div>
+      <div class="field-type">DATE</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">profile_photo_url<sub>رابط الصورة الشخصية</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-section-hdr"><span>Status</span><span class="ar">الحالة</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_active<sub>الحساب مفعّل؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_verified<sub>الحساب موثّق؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">created_at<sub>تاريخ الإنشاء</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">last_login_at<sub>آخر تسجيل دخول</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. USER_PREFERENCES -->
+<div class="entity" id="e-prefs" style="left:430px;top:60px;">
+  <div class="entity-header" style="background:var(--c-pref)">
+    <div class="en-name">user_preferences</div>
+    <div class="ar-name">تفضيلات المستخدم</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">pref_id<sub>معرّف التفضيلات</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge uq">UQ</span></div>
+      <div class="field-name is-fk">user_id<sub>معرّف المستخدم</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Travel Style</span><span class="ar">أسلوب السفر</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">travel_style<sub>أسلوب السفر المفضّل</sub></div>
+      <div class="field-type">VARCHAR(50)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">budget_tier<sub>مستوى الميزانية</sub></div>
+      <div class="field-type">VARCHAR(20)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">interest_tags<sub>وسوم الاهتمامات</sub></div>
+      <div class="field-type">TEXT[]</div>
+    </div>
+    <div class="field-section-hdr"><span>AI Vectors</span><span class="ar">متجهات الذكاء الاصطناعي</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">category_weights<sub>أوزان الفئات</sub></div>
+      <div class="field-type">JSONB</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">preferred_govs<sub>المحافظات المفضّلة</sub></div>
+      <div class="field-type">TEXT[]</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">max_daily_stops<sub>أقصى محطات يومية</sub></div>
+      <div class="field-type">SMALLINT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">gem_discovery_ratio<sub>نسبة اكتشاف الجواهر الخفية</sub></div>
+      <div class="field-type">DECIMAL(3,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">updated_at<sub>تاريخ آخر تعديل</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. TRIPS -->
+<div class="entity" id="e-trips" style="left:800px;top:60px;">
+  <div class="entity-header" style="background:var(--c-trip)">
+    <div class="en-name">trips</div>
+    <div class="ar-name">الرحلات</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">trip_id<sub>معرّف الرحلة</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">user_id<sub>معرّف المستخدم</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Trip Details</span><span class="ar">تفاصيل الرحلة</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">title<sub>عنوان الرحلة</sub></div>
+      <div class="field-type">VARCHAR(200)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">destination<sub>الوجهة</sub></div>
+      <div class="field-type">VARCHAR(150)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">start_date<sub>تاريخ البداية</sub></div>
+      <div class="field-type">DATE</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">end_date<sub>تاريخ النهاية</sub></div>
+      <div class="field-type">DATE</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">party_size<sub>عدد الأفراد</sub></div>
+      <div class="field-type">SMALLINT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">total_budget<sub>إجمالي الميزانية</sub></div>
+      <div class="field-type">NUMERIC(12,2)</div>
+    </div>
+    <div class="field-section-hdr"><span>Status &amp; Sharing</span><span class="ar">الحالة والمشاركة</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">status<sub>حالة الرحلة</sub></div>
+      <div class="field-type">VARCHAR(20)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_public<sub>رحلة عامة؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge uq">UQ</span></div>
+      <div class="field-name">share_token<sub>رمز المشاركة</sub></div>
+      <div class="field-type">VARCHAR(64)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">created_at<sub>تاريخ الإنشاء</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">updated_at<sub>تاريخ آخر تعديل</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. BUDGETS -->
+<div class="entity" id="e-budgets" style="left:1170px;top:60px;">
+  <div class="entity-header" style="background:var(--c-budget)">
+    <div class="en-name">budgets</div>
+    <div class="ar-name">الميزانيات</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">budget_id<sub>معرّف الميزانية</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge uq">UQ</span></div>
+      <div class="field-name is-fk">trip_id<sub>معرّف الرحلة</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Allocations (EGP)</span><span class="ar">التوزيعات (جنيه)</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">accommodation_alloc<sub>تخصيص الإقامة</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">food_alloc<sub>تخصيص الطعام</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">transport_alloc<sub>تخصيص المواصلات</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">fees_alloc<sub>تخصيص رسوم الدخول</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">misc_alloc<sub>تخصيص متنوعات</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-section-hdr"><span>Tracking</span><span class="ar">تتبع الإنفاق</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">actual_spent<sub>الإنفاق الفعلي</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">currency<sub>العملة</sub></div>
+      <div class="field-type">CHAR(3)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">notes<sub>ملاحظات</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">updated_at<sub>تاريخ آخر تعديل</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. LOCATIONS -->
+<div class="entity" id="e-locations" style="left:1540px;top:60px;width:320px;">
+  <div class="entity-header" style="background:var(--c-loc)">
+    <div class="en-name">locations</div>
+    <div class="ar-name">الأماكن (فنادق / معالم / مطاعم)</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">location_id<sub>معرّف المكان</sub></div>
+      <div class="field-type">SERIAL</div>
+    </div>
+    <div class="field-section-hdr"><span>Classification</span><span class="ar">التصنيف</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">name<sub>اسم المكان</sub></div>
+      <div class="field-type">VARCHAR(255)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">type<sub>النوع (فندق/معلم/مطعم)</sub></div>
+      <div class="field-type">VARCHAR(30)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">governorate<sub>المحافظة</sub></div>
+      <div class="field-type">VARCHAR(100)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">region<sub>المنطقة</sub></div>
+      <div class="field-type">VARCHAR(100)</div>
+    </div>
+    <div class="field-section-hdr"><span>Geographic</span><span class="ar">الموقع الجغرافي</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">latitude<sub>خط العرض</sub></div>
+      <div class="field-type">DECIMAL(9,6)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">longitude<sub>خط الطول</sub></div>
+      <div class="field-type">DECIMAL(9,6)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">address<sub>العنوان التفصيلي</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-section-hdr"><span>Details</span><span class="ar">التفاصيل</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">description<sub>الوصف</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">avg_cost_egp<sub>متوسط التكلفة (جنيه)</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">opening_hours<sub>ساعات الفتح</sub></div>
+      <div class="field-type">JSONB</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">visit_duration_min<sub>مدة الزيارة (دقائق)</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">tags<sub>وسوم الفئات</sub></div>
+      <div class="field-type">TEXT[]</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">photos<sub>روابط الصور</sub></div>
+      <div class="field-type">TEXT[]</div>
+    </div>
+    <div class="field-section-hdr"><span>AI Fields</span><span class="ar">حقول الذكاء الاصطناعي</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_hidden_gem<sub>جوهرة خفية؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">popularity_score<sub>درجة الشعبية</sub></div>
+      <div class="field-type">DECIMAL(4,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">data_source<sub>مصدر البيانات</sub></div>
+      <div class="field-type">VARCHAR(30)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">avg_rating<sub>متوسط التقييم</sub></div>
+      <div class="field-type">DECIMAL(3,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">review_count<sub>عدد التقييمات</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_active<sub>مكان نشط؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">created_at<sub>تاريخ الإضافة</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ROW 2 ══════════════ -->
+
+<!-- 6. TRIP_ITINERARY (junction) -->
+<div class="entity" id="e-itinerary" style="left:60px;top:820px;border-style:dashed;border-color:#8b5cf6;">
+  <div class="entity-header" style="background:var(--c-itin)">
+    <div class="en-name">trip_itinerary</div>
+    <div class="ar-name">جدول رحلة الزيارات (M:N)</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">itin_id<sub>معرّف الجدول</sub></div>
+      <div class="field-type">SERIAL</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">trip_id<sub>معرّف الرحلة</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">location_id<sub>معرّف المكان</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-section-hdr"><span>Schedule</span><span class="ar">الجدول الزمني</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">day_number<sub>رقم اليوم</sub></div>
+      <div class="field-type">SMALLINT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">visit_order<sub>ترتيب الزيارة</sub></div>
+      <div class="field-type">SMALLINT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">scheduled_time<sub>وقت الزيارة المقرر</sub></div>
+      <div class="field-type">TIME</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">duration_override_min<sub>تعديل مدة الزيارة</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">notes<sub>ملاحظات</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-section-hdr"><span>Constraints</span><span class="ar">القيود</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge uq">UQ</span></div>
+      <div class="field-name">UNIQUE (trip_id, day_number, visit_order)<sub>ترتيب فريد في اليوم</sub></div>
+      <div class="field-type">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- 7. REVIEWS -->
+<div class="entity" id="e-reviews" style="left:430px;top:820px;">
+  <div class="entity-header" style="background:var(--c-review)">
+    <div class="en-name">reviews</div>
+    <div class="ar-name">تقييمات المجتمع</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">review_id<sub>معرّف التقييم</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">user_id<sub>معرّف المستخدم</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">location_id<sub>معرّف المكان</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-section-hdr"><span>Content</span><span class="ar">محتوى التقييم</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">rating<sub>التقييم (1-5)</sub></div>
+      <div class="field-type">SMALLINT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">title<sub>عنوان التقييم</sub></div>
+      <div class="field-type">VARCHAR(150)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">body_text<sub>نص التقييم</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">photos<sub>صور المراجعة</sub></div>
+      <div class="field-type">TEXT[]</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">visit_date<sub>تاريخ الزيارة</sub></div>
+      <div class="field-type">DATE</div>
+    </div>
+    <div class="field-section-hdr"><span>Moderation</span><span class="ar">الإشراف</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_verified<sub>تقييم موثّق؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_flagged<sub>تم الإبلاغ عنه؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">helpful_votes<sub>أصوات المفيد</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge uq">UQ</span></div>
+      <div class="field-name">UNIQUE (user_id, location_id)<sub>تقييم واحد للمكان</sub></div>
+      <div class="field-type">—</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">created_at<sub>تاريخ النشر</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- 8. SAVED_TRIPS -->
+<div class="entity" id="e-saved" style="left:800px;top:820px;">
+  <div class="entity-header" style="background:var(--c-saved)">
+    <div class="en-name">saved_trips</div>
+    <div class="ar-name">الرحلات المحفوظة / المعجبون</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">saved_id<sub>معرّف الحفظ</sub></div>
+      <div class="field-type">SERIAL</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">user_id<sub>المستخدم الذي حفظ</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">trip_id<sub>الرحلة المحفوظة</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Meta</span><span class="ar">معلومات إضافية</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">notes<sub>ملاحظات شخصية</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge uq">UQ</span></div>
+      <div class="field-name">UNIQUE (user_id, trip_id)<sub>حفظ مرة واحدة فقط</sub></div>
+      <div class="field-type">—</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">saved_at<sub>تاريخ الحفظ</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- 9. NOTIFICATIONS -->
+<div class="entity" id="e-notif" style="left:1170px;top:820px;">
+  <div class="entity-header" style="background:var(--c-notif)">
+    <div class="en-name">notifications</div>
+    <div class="ar-name">الإشعارات</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">notif_id<sub>معرّف الإشعار</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span><span class="badge nn">NN</span></div>
+      <div class="field-name is-fk">user_id<sub>معرّف المستخدم</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Content</span><span class="ar">المحتوى</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">type<sub>نوع الإشعار</sub></div>
+      <div class="field-type">VARCHAR(50)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span></div>
+      <div class="field-name">title<sub>عنوان الإشعار</sub></div>
+      <div class="field-type">VARCHAR(200)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">body<sub>نص الإشعار</sub></div>
+      <div class="field-type">TEXT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">reference_id<sub>معرّف العنصر المرتبط</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Status</span><span class="ar">الحالة</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_read<sub>تمت القراءة؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">read_at<sub>وقت القراءة</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">created_at<sub>تاريخ الإنشاء</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ROW 3 ══════════════ -->
+
+<!-- 10. HOTELS (sub-type) -->
+<div class="entity" id="e-hotels" style="left:60px;top:1500px;width:310px;">
+  <div class="entity-header" style="background:var(--c-hotel)">
+    <div class="en-name">hotels</div>
+    <div class="ar-name">الفنادق (امتداد لـ locations)</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span><span class="badge fk">FK</span></div>
+      <div class="field-name is-pk">location_id<sub>معرّف المكان (مشترك)</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-section-hdr"><span>Hotel Specifics</span><span class="ar">تفاصيل الفندق</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">star_rating<sub>تصنيف النجوم</sub></div>
+      <div class="field-type">SMALLINT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">price_per_night<sub>السعر لليلة</sub></div>
+      <div class="field-type">NUMERIC(10,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">total_rooms<sub>إجمالي الغرف</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">amenities<sub>الخدمات المتاحة</sub></div>
+      <div class="field-type">TEXT[]</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">check_in_time<sub>وقت تسجيل الدخول</sub></div>
+      <div class="field-type">TIME</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">check_out_time<sub>وقت تسجيل الخروج</sub></div>
+      <div class="field-type">TIME</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">has_pool<sub>يوجد مسبح؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">has_wifi<sub>يوجد واي فاي؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">kaggle_source_id<sub>معرّف المصدر (Kaggle)</sub></div>
+      <div class="field-type">VARCHAR(100)</div>
+    </div>
+  </div>
+</div>
+
+<!-- 11. ATTRACTIONS -->
+<div class="entity" id="e-attractions" style="left:440px;top:1500px;width:310px;">
+  <div class="entity-header" style="background:var(--c-attr)">
+    <div class="en-name">attractions</div>
+    <div class="ar-name">المعالم السياحية (امتداد لـ locations)</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span><span class="badge fk">FK</span></div>
+      <div class="field-name is-pk">location_id<sub>معرّف المكان (مشترك)</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-section-hdr"><span>Attraction Specifics</span><span class="ar">تفاصيل المعلم</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">category<sub>الفئة (تاريخي/طبيعي/ديني)</sub></div>
+      <div class="field-type">VARCHAR(50)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">admission_fee_adult<sub>رسوم الكبار</sub></div>
+      <div class="field-type">NUMERIC(8,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">admission_fee_child<sub>رسوم الأطفال</sub></div>
+      <div class="field-type">NUMERIC(8,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">admission_fee_foreign<sub>رسوم الأجانب</sub></div>
+      <div class="field-type">NUMERIC(8,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">historical_period<sub>الحقبة التاريخية</sub></div>
+      <div class="field-type">VARCHAR(100)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">best_visit_season<sub>أفضل موسم للزيارة</sub></div>
+      <div class="field-type">VARCHAR(50)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">accessibility<sub>إمكانية الوصول لذوي الهمم</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">guided_tour_available<sub>يوجد جولة مرشد؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">kaggle_source_id<sub>معرّف المصدر (Kaggle)</sub></div>
+      <div class="field-type">VARCHAR(100)</div>
+    </div>
+  </div>
+</div>
+
+<!-- 12. RESTAURANTS -->
+<div class="entity" id="e-restaurants" style="left:820px;top:1500px;width:310px;">
+  <div class="entity-header" style="background:var(--c-rest)">
+    <div class="en-name">restaurants</div>
+    <div class="ar-name">المطاعم (امتداد لـ locations)</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span><span class="badge fk">FK</span></div>
+      <div class="field-name is-pk">location_id<sub>معرّف المكان (مشترك)</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-section-hdr"><span>Restaurant Specifics</span><span class="ar">تفاصيل المطعم</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">cuisine_type<sub>نوع المطبخ</sub></div>
+      <div class="field-type">VARCHAR(100)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">price_range<sub>نطاق الأسعار</sub></div>
+      <div class="field-type">VARCHAR(10)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">avg_meal_cost<sub>متوسط تكلفة الوجبة</sub></div>
+      <div class="field-type">NUMERIC(8,2)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">seating_capacity<sub>سعة المقاعد</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">has_delivery<sub>يوجد توصيل؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">has_takeaway<sub>يوجد وجبات خارجية؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">is_halal<sub>حلال؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">specialties<sub>الأطباق المميزة</sub></div>
+      <div class="field-type">TEXT[]</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">mock_data_source<sub>مصدر البيانات التجريبية</sub></div>
+      <div class="field-type">VARCHAR(50)</div>
+    </div>
+  </div>
+</div>
+
+<!-- 13. LOCATION_TAGS -->
+<div class="entity" id="e-tags" style="left:1200px;top:1500px;">
+  <div class="entity-header" style="background:var(--c-tag)">
+    <div class="en-name">location_tags</div>
+    <div class="ar-name">وسوم الأماكن (M:N)</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">tag_id<sub>معرّف الوسم</sub></div>
+      <div class="field-type">SERIAL</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge nn">NN</span><span class="badge uq">UQ</span></div>
+      <div class="field-name">tag_name_en<sub>اسم الوسم إنجليزي</sub></div>
+      <div class="field-type">VARCHAR(60)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">tag_name_ar<sub>اسم الوسم عربي</sub></div>
+      <div class="field-type">VARCHAR(60)</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">category<sub>فئة الوسم</sub></div>
+      <div class="field-type">VARCHAR(40)</div>
+    </div>
+  </div>
+</div>
+
+<!-- 14. AI_RECOMMENDATION_LOG -->
+<div class="entity" id="e-ailog" style="left:1560px;top:820px;width:310px;">
+  <div class="entity-header" style="background:var(--c-report)">
+    <div class="en-name">ai_recommendation_log</div>
+    <div class="ar-name">سجل توصيات الذكاء الاصطناعي</div>
+  </div>
+  <div class="entity-fields">
+    <div class="field-section-hdr"><span>Identifiers</span><span class="ar">المعرّفات</span></div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge pk">PK</span></div>
+      <div class="field-name is-pk">log_id<sub>معرّف السجل</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span></div>
+      <div class="field-name is-fk">user_id<sub>معرّف المستخدم</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"><span class="badge fk">FK</span></div>
+      <div class="field-name is-fk">trip_id<sub>معرّف الرحلة</sub></div>
+      <div class="field-type">UUID</div>
+    </div>
+    <div class="field-section-hdr"><span>Request</span><span class="ar">بيانات الطلب</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">input_params<sub>معاملات الإدخال</sub></div>
+      <div class="field-type">JSONB</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">algorithm_used<sub>الخوارزمية المستخدمة</sub></div>
+      <div class="field-type">VARCHAR(50)</div>
+    </div>
+    <div class="field-section-hdr"><span>Output</span><span class="ar">مخرجات التوصية</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">recommended_ids<sub>معرّفات الأماكن الموصى بها</sub></div>
+      <div class="field-type">INT[]</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">similarity_scores<sub>درجات التشابه</sub></div>
+      <div class="field-type">DECIMAL[]</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">gem_ratio_achieved<sub>نسبة الجواهر الخفية المحققة</sub></div>
+      <div class="field-type">DECIMAL(3,2)</div>
+    </div>
+    <div class="field-section-hdr"><span>Performance</span><span class="ar">الأداء</span></div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">response_time_ms<sub>وقت الاستجابة (ms)</sub></div>
+      <div class="field-type">INT</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">user_accepted<sub>قبل المستخدم التوصية؟</sub></div>
+      <div class="field-type">BOOLEAN</div>
+    </div>
+    <div class="field-row">
+      <div class="field-badges"></div>
+      <div class="field-name">created_at<sub>وقت التوصية</sub></div>
+      <div class="field-type">TIMESTAMP</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- #canvas -->
+</div><!-- #scroll-area -->
+
+<!-- ══════════════════════════════════════════
+     RELATIONSHIP TABLE
+══════════════════════════════════════════ -->
+<div id="rel-section">
+  <h2>Relationship Map — Complete
+    <span>خريطة العلاقات الكاملة بين الجداول</span>
+  </h2>
+  <table class="rel-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>From / من</th>
+        <th>Type / النوع</th>
+        <th>To / إلى</th>
+        <th>FK Column / عمود الربط</th>
+        <th>On Delete</th>
+        <th>Description / الوصف</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td><span class="ent-chip" style="background:var(--c-user)">users</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-trip)">trips</span></td>
+        <td><code>trips.user_id</code></td>
+        <td>CASCADE</td>
+        <td>المستخدم يمكنه إنشاء عدة رحلات</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><span class="ent-chip" style="background:var(--c-user)">users</span></td>
+        <td><span class="pill one1">1</span> → <span class="pill one1">1</span></td>
+        <td><span class="ent-chip" style="background:var(--c-pref)">user_preferences</span></td>
+        <td><code>user_preferences.user_id (UQ)</code></td>
+        <td>CASCADE</td>
+        <td>لكل مستخدم ملف تفضيلات واحد</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><span class="ent-chip" style="background:var(--c-user)">users</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-review)">reviews</span></td>
+        <td><code>reviews.user_id</code></td>
+        <td>RESTRICT</td>
+        <td>المستخدم يمكنه كتابة تقييمات لأماكن متعددة</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><span class="ent-chip" style="background:var(--c-user)">users</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-notif)">notifications</span></td>
+        <td><code>notifications.user_id</code></td>
+        <td>CASCADE</td>
+        <td>المستخدم يتلقى عدة إشعارات</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td><span class="ent-chip" style="background:var(--c-trip)">trips</span></td>
+        <td><span class="pill one1">1</span> → <span class="pill one1">1</span></td>
+        <td><span class="ent-chip" style="background:var(--c-budget)">budgets</span></td>
+        <td><code>budgets.trip_id (UQ)</code></td>
+        <td>CASCADE</td>
+        <td>لكل رحلة ميزانية واحدة مرتبطة بها</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td><span class="ent-chip" style="background:var(--c-trip)">trips</span></td>
+        <td><span class="pill m2m">M</span> ↔ <span class="pill m2m">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-loc)">locations</span></td>
+        <td>via <code>trip_itinerary</code></td>
+        <td>CASCADE</td>
+        <td>رحلة تضم عدة أماكن — ومكان يظهر في رحلات متعددة</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td><span class="ent-chip" style="background:var(--c-trip)">trips</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-saved)">saved_trips</span></td>
+        <td><code>saved_trips.trip_id</code></td>
+        <td>CASCADE</td>
+        <td>رحلة عامة يمكن لمستخدمين متعددين حفظها</td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td><span class="ent-chip" style="background:var(--c-user)">users</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-saved)">saved_trips</span></td>
+        <td><code>saved_trips.user_id</code></td>
+        <td>CASCADE</td>
+        <td>مستخدم يحفظ عدة رحلات</td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td><span class="ent-chip" style="background:var(--c-loc)">locations</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-review)">reviews</span></td>
+        <td><code>reviews.location_id</code></td>
+        <td>CASCADE</td>
+        <td>مكان واحد يجمع تقييمات متعددة من المجتمع</td>
+      </tr>
+      <tr>
+        <td>10</td>
+        <td><span class="ent-chip" style="background:var(--c-loc)">locations</span></td>
+        <td><span class="pill one1">1</span> → <span class="pill one1">1</span></td>
+        <td><span class="ent-chip" style="background:var(--c-hotel)">hotels</span></td>
+        <td><code>hotels.location_id (PK=FK)</code></td>
+        <td>CASCADE</td>
+        <td>إرث جدول الفنادق من جدول الأماكن (Table Inheritance)</td>
+      </tr>
+      <tr>
+        <td>11</td>
+        <td><span class="ent-chip" style="background:var(--c-loc)">locations</span></td>
+        <td><span class="pill one1">1</span> → <span class="pill one1">1</span></td>
+        <td><span class="ent-chip" style="background:var(--c-attr)">attractions</span></td>
+        <td><code>attractions.location_id (PK=FK)</code></td>
+        <td>CASCADE</td>
+        <td>إرث جدول المعالم من جدول الأماكن</td>
+      </tr>
+      <tr>
+        <td>12</td>
+        <td><span class="ent-chip" style="background:var(--c-loc)">locations</span></td>
+        <td><span class="pill one1">1</span> → <span class="pill one1">1</span></td>
+        <td><span class="ent-chip" style="background:var(--c-rest)">restaurants</span></td>
+        <td><code>restaurants.location_id (PK=FK)</code></td>
+        <td>CASCADE</td>
+        <td>إرث جدول المطاعم من جدول الأماكن</td>
+      </tr>
+      <tr>
+        <td>13</td>
+        <td><span class="ent-chip" style="background:var(--c-itin)">trip_itinerary</span></td>
+        <td><span class="pill many">N</span> → <span class="pill one">1</span></td>
+        <td><span class="ent-chip" style="background:var(--c-trip)">trips</span></td>
+        <td><code>trip_itinerary.trip_id</code></td>
+        <td>CASCADE</td>
+        <td>صفوف الجدول الوسيط ترتبط بالرحلة</td>
+      </tr>
+      <tr>
+        <td>14</td>
+        <td><span class="ent-chip" style="background:var(--c-itin)">trip_itinerary</span></td>
+        <td><span class="pill many">N</span> → <span class="pill one">1</span></td>
+        <td><span class="ent-chip" style="background:var(--c-loc)">locations</span></td>
+        <td><code>trip_itinerary.location_id</code></td>
+        <td>CASCADE</td>
+        <td>صفوف الجدول الوسيط ترتبط بالأماكن</td>
+      </tr>
+      <tr>
+        <td>15</td>
+        <td><span class="ent-chip" style="background:var(--c-user)">users</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-report)">ai_recommendation_log</span></td>
+        <td><code>ai_recommendation_log.user_id</code></td>
+        <td>SET NULL</td>
+        <td>تسجيل كل طلبات التوصية لتحسين النموذج</td>
+      </tr>
+      <tr>
+        <td>16</td>
+        <td><span class="ent-chip" style="background:var(--c-trip)">trips</span></td>
+        <td><span class="pill one">1</span> → <span class="pill many">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-report)">ai_recommendation_log</span></td>
+        <td><code>ai_recommendation_log.trip_id</code></td>
+        <td>SET NULL</td>
+        <td>ربط سجل التوصية بالرحلة المعنية</td>
+      </tr>
+      <tr>
+        <td>17</td>
+        <td><span class="ent-chip" style="background:var(--c-loc)">locations</span></td>
+        <td><span class="pill m2m">M</span> ↔ <span class="pill m2m">N</span></td>
+        <td><span class="ent-chip" style="background:var(--c-tag)">location_tags</span></td>
+        <td>via <code>location_tag_map</code> (implicit)</td>
+        <td>CASCADE</td>
+        <td>مكان له وسوم متعددة — ووسم يُطبَّق على أماكن متعددة</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+// ── Draw SVG relationship lines ─────────────────────────────────
+function getPos(id) {
+  const el = document.getElementById(id);
+  const canvas = document.getElementById('canvas');
+  const cr = canvas.getBoundingClientRect();
+  const er = el.getBoundingClientRect();
+  return {
+    l:  er.left   - cr.left + canvas.parentElement.scrollLeft,
+    t:  er.top    - cr.top  + canvas.parentElement.scrollTop,
+    r:  er.right  - cr.left + canvas.parentElement.scrollLeft,
+    b:  er.bottom - cr.top  + canvas.parentElement.scrollTop,
+    cx: er.left   - cr.left + canvas.parentElement.scrollLeft + er.width  / 2,
+    cy: er.top    - cr.top  + canvas.parentElement.scrollTop  + er.height / 2,
+    w:  er.width,
+    h:  er.height,
+  };
+}
+
+function mkPath(svg, d, color, dashed) {
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d', d);
+  p.setAttribute('fill','none');
+  p.setAttribute('stroke', color);
+  p.setAttribute('stroke-width','1.8');
+  if (dashed) p.setAttribute('stroke-dasharray','6,4');
+  p.setAttribute('opacity','.7');
+  svg.appendChild(p);
+}
+
+function mkLabel(svg, x, y, txt, color) {
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  const r = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  r.setAttribute('x', x-9); r.setAttribute('y', y-9);
+  r.setAttribute('width',18); r.setAttribute('height',16);
+  r.setAttribute('rx',3);
+  r.setAttribute('fill','#f0f2f5');
+  r.setAttribute('stroke', color);
+  r.setAttribute('stroke-width','1.2');
+  g.appendChild(r);
+  const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+  t.setAttribute('x', x); t.setAttribute('y', y+1);
+  t.setAttribute('text-anchor','middle');
+  t.setAttribute('dominant-baseline','middle');
+  t.setAttribute('font-family','IBM Plex Mono,monospace');
+  t.setAttribute('font-size','8');
+  t.setAttribute('font-weight','700');
+  t.setAttribute('fill', color);
+  t.textContent = txt;
+  g.appendChild(t);
+  svg.appendChild(g);
+}
+
+// orthogonal connector: from a side of FROM to a side of TO
+function connect(svg, fromId, toId, fromSide, toSide, color, lFrom, lTo, dashed) {
+  const f = getPos(fromId), t = getPos(toId);
+  let x1, y1, x2, y2;
+  if (fromSide==='r') { x1=f.r; y1=f.cy; }
+  if (fromSide==='l') { x1=f.l; y1=f.cy; }
+  if (fromSide==='b') { x1=f.cx; y1=f.b; }
+  if (fromSide==='t') { x1=f.cx; y1=f.t; }
+  if (toSide==='l')   { x2=t.l; y2=t.cy; }
+  if (toSide==='r')   { x2=t.r; y2=t.cy; }
+  if (toSide==='t')   { x2=t.cx; y2=t.t; }
+  if (toSide==='b')   { x2=t.cx; y2=t.b; }
+
+  // elbow routing
+  let d;
+  if (fromSide==='r' && toSide==='l') {
+    const mx = (x1+x2)/2;
+    d = `M${x1},${y1} H${mx} V${y2} H${x2}`;
+  } else if (fromSide==='b' && toSide==='t') {
+    const my = (y1+y2)/2;
+    d = `M${x1},${y1} V${my} H${x2} V${y2}`;
+  } else if (fromSide==='r' && toSide==='t') {
+    d = `M${x1},${y1} H${x2} V${y2}`;
+  } else if (fromSide==='b' && toSide==='l') {
+    d = `M${x1},${y1} V${y2} H${x2}`;
+  } else if (fromSide==='b' && toSide==='r') {
+    d = `M${x1},${y1} V${y2} H${x2}`;
+  } else if (fromSide==='l' && toSide==='t') {
+    d = `M${x1},${y1} H${x2} V${y2}`;
+  } else if (fromSide==='l' && toSide==='r') {
+    const mx = (x1+x2)/2;
+    d = `M${x1},${y1} H${mx} V${y2} H${x2}`;
+  } else {
+    d = `M${x1},${y1} L${x2},${y2}`;
+  }
+  mkPath(svg, d, color, dashed||false);
+
+  // cardinality labels
+  if (lFrom) mkLabel(svg, x1+(fromSide==='r'?20:fromSide==='l'?-20:0), y1+(fromSide==='b'?20:fromSide==='t'?-20:0), lFrom, color);
+  if (lTo)   mkLabel(svg, x2+(toSide==='l'?-20:toSide==='r'?20:0), y2+(toSide==='t'?-20:toSide==='b'?20:0), lTo, color);
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const svg = document.getElementById('lines');
+    const canvas = document.getElementById('canvas');
+    svg.setAttribute('width',  canvas.scrollWidth);
+    svg.setAttribute('height', canvas.scrollHeight);
+
+    const BLU = '#1e40af', GRN = '#065f46', RED = '#831843';
+    const AMB = '#d97706', PUR = '#7c3aed', GRY = '#374151';
+    const TEA = '#0f766e', ORG = '#c2410c', MAG = '#6b21a8';
+
+    // Row 1 horizontal connections
+    connect(svg,'e-users',   'e-prefs',     'r','l', BLU, '1','1',false);
+    connect(svg,'e-prefs',   'e-trips',     'r','l', GRN, '1','N',false);
+    connect(svg,'e-trips',   'e-budgets',   'r','l', AMB, '1','1',false);
+    connect(svg,'e-budgets', 'e-locations', 'r','l', ORG, '—','—',false);
+
+    // users → reviews (down)
+    connect(svg,'e-users',   'e-reviews',   'b','t', RED, '1','N',false);
+
+    // users → notifications
+    connect(svg,'e-users',   'e-notif',     'b','t', TEA, '1','N',false);
+
+    // users → saved_trips
+    connect(svg,'e-users',   'e-saved',     'b','t', GRY, '1','N',false);
+
+    // trips → itinerary
+    connect(svg,'e-trips',   'e-itinerary', 'b','t', PUR, '1','N',true);
+
+    // trips → saved_trips
+    connect(svg,'e-trips',   'e-saved',     'b','t', GRY, '1','N',false);
+
+    // trips → ai log
+    connect(svg,'e-trips',   'e-ailog',     'r','l', MAG, '1','N',false);
+
+    // locations → itinerary
+    connect(svg,'e-locations','e-itinerary','b','r', PUR, '1','N',true);
+
+    // locations → reviews
+    connect(svg,'e-locations','e-reviews',  'b','r', RED, '1','N',false);
+
+    // locations → ai log
+    connect(svg,'e-locations','e-ailog',    'b','t', MAG, '1','N',false);
+
+    // locations → sub-types
+    connect(svg,'e-locations','e-hotels',      'b','t', BLU, '1','1',false);
+    connect(svg,'e-locations','e-attractions', 'b','t', GRN, '1','1',false);
+    connect(svg,'e-locations','e-restaurants', 'b','t', RED, '1','1',false);
+    connect(svg,'e-locations','e-tags',        'b','t', GRN, 'M','N',true);
+
+    // users → ai log
+    connect(svg,'e-users','e-ailog','r','l', MAG, '1','N',false);
+
+  }, 400);
+});
+</script>
+
+</body>
+</html>
